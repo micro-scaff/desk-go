@@ -21,6 +21,26 @@
 - 页面负责展示和交互，业务规则与平台调用分离；工具之间不直接导入内部实现，跨工具流程由应用层协调。
 - 文件保持单一职责，复杂组件和流程按职责拆分，避免将页面、算法、存储和系统调用堆在同一文件。
 
+## UI 设计 Skill
+
+- 界面设计统一使用项目内的 [ui-ux-pro-max](.agents/skills/ui-ux-pro-max/SKILL.md)。设计或调整页面、组件、配色、字体、布局、导航、动效和无障碍交互前，先读取该文件。
+- 新页面或整体风格设计先查询设计系统，局部交互问题按需查询对应领域，React Native 实现查询使用 `--stack react-native`。纯数据库、API 和非界面任务无需调用此 Skill。
+- 查询结果作为设计参考，需结合工具迁移清单、技术方案和已有界面筛选，延续现有主题与组件。新增设计决策说明用途、主要状态和平台差异，不因推荐结果扩大功能范围。
+- UI 使用 React Native 原生组件、`StyleSheet` 和项目主题变量。Skill 返回的 CSS、DOM、Web 图标包及动画方案需转换为适合本项目的实现，新增依赖先核验 iOS、Android、鸿蒙支持。
+- 设计需覆盖加载、空数据、失败、取消与禁用状态，并检查安全区、键盘、字体缩放、深浅主题、触摸区域及屏幕阅读器。平台体验和能力以三端实际验证为准。
+- 图片物体计数页面优先展示数量、原图和人工修正入口。一次只用一张图片，持续无法确定数量时提示重拍，附带分析不得遮盖计数结果或要求追加图片。
+- 当前按文档规划阶段交付设计说明。仅在任务需要保存设计规范时生成对应文档，已有设计规范先读取再更新，不自动生成应用代码或覆盖已有风格。
+
+以下命令从项目根目录运行，依赖 Python 3。未安装 Python 时可先参考 Skill 中的规则，不自动安装系统软件。
+
+```bash
+python3 .agents/skills/ui-ux-pro-max/scripts/search.py "mobile productivity toolbox" --design-system -p "DeskGo" -f markdown
+python3 .agents/skills/ui-ux-pro-max/scripts/search.py "touch feedback loading" --domain ux
+python3 .agents/skills/ui-ux-pro-max/scripts/search.py "virtualized list" --stack react-native
+```
+
+命令默认只返回参考建议。确需保存时按 Skill 的 `--persist` 和 `--output-dir` 约定操作，先核对输出是否适用，读取已有规范及页面覆盖规则，避免重复生成或覆盖。
+
 ## 注释规范
 
 - 所有自有代码文件均需添加中文职责注释；组件、Hooks、函数、类、类型、接口及其关键字段需添加说明，复杂分支、算法和平台差异需解释原因与边界。
