@@ -1,0 +1,441 @@
+diff --git a/dist/index.mjs b/dist/index.mjs
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -1,6 +1,3 @@
+-import { useRef, useCallback, useEffect, useState, useMemo } from 'react';
+-import { debounce, isObject, omitBy, isNull } from 'lodash-es';
+-import { useLocation, useNavigate } from 'react-router-dom';
+-import qs from 'qs';
++import { useRef, useCallback, useEffect } from 'react';
+ 
+ function useIsUnmounted() {
+@@ -10,4 +7,5 @@
+   }, []);
+   useEffect(() => {
++    ref.current = false;
+     return () => {
+       ref.current = true;
+@@ -17,249 +15,3 @@
+ }
+ 
+-const defaultConfig = {
+-  ignoreAlert: false,
+-  debounce: false,
+-  error: void 0
+-};
+-function useAsync(asyncFunction, initData, config = defaultConfig) {
+-  const isUnmounted = useIsUnmounted();
+-  const [
+-    stateResult,
+-    setStateResult
+-  ] = useState({
+-    loading: false,
+-    data: initData
+-  });
+-  const run = useCallback((...args) => {
+-    setStateResult((state) => {
+-      return {
+-        ...state,
+-        loading: true
+-      };
+-    });
+-    return asyncFunction(...args).then((response) => {
+-      if (!isUnmounted()) {
+-        setStateResult({
+-          data: response,
+-          loading: false
+-        });
+-      }
+-      return response;
+-    }).catch((error) => {
+-      if (!isUnmounted()) {
+-        setStateResult((state) => {
+-          return {
+-            ...state,
+-            loading: false
+-          };
+-        });
+-      }
+-      if (!config.ignoreAlert) {
+-        console.error("\u8BF7\u6C42\u5931\u8D25\u65F6\u7684\u5904\u7406");
+-        if (config.error) {
+-          config.error();
+-        }
+-      }
+-      throw error;
+-    });
+-  }, [
+-    asyncFunction,
+-    isUnmounted,
+-    config
+-  ]);
+-  const runWithDebounce = useMemo(() => {
+-    if (config.debounce) {
+-      const delay = typeof config.debounce === "number" ? config.debounce : 250;
+-      return debounce(run, delay);
+-    }
+-    return void 0;
+-  }, [
+-    run,
+-    config.debounce
+-  ]);
+-  return {
+-    run,
+-    runWithDebounce,
+-    loading: stateResult.loading,
+-    data: stateResult.data
+-  };
+-}
+-
+-function useRequest(func) {
+-  const [
+-    data,
+-    setData
+-  ] = useState(null);
+-  const [
+-    loading,
+-    setLoading
+-  ] = useState(false);
+-  useEffect(() => {
+-    setLoading(true);
+-    func().then((res) => {
+-      return setData(res);
+-    }).finally(() => {
+-      return setLoading(false);
+-    });
+-  }, [
+-    func
+-  ]);
+-  return [
+-    data,
+-    loading
+-  ];
+-}
+-
+-function compoundUrl(url, options) {
+-  return `${url || ""}${options?.search || ""}${options?.hash || ""}`;
+-}
+-function useHistory() {
+-  const location = useLocation();
+-  const navigate = useNavigate();
+-  const push = (url, options) => {
+-    if (isObject(url)) {
+-      navigate(compoundUrl(location.pathname, url));
+-      return;
+-    }
+-    navigate(compoundUrl(url, options));
+-  };
+-  const replace = (url, options) => {
+-    if (isObject(url)) {
+-      navigate(compoundUrl(location.pathname, url), {
+-        replace: true
+-      });
+-      return;
+-    }
+-    navigate(compoundUrl(url, options), {
+-      replace: true
+-    });
+-  };
+-  return {
+-    location,
+-    push,
+-    replace
+-  };
+-}
+-
+-function searchToQuery(search, keys, defaults, types) {
+-  const o = qs.parse(search.replace(/^\?/, ""));
+-  const result = {};
+-  for (const key of keys) {
+-    const originalValue = o[key];
+-    if (!originalValue) {
+-      if (Object.hasOwn(defaults, key)) {
+-        result[key] = defaults[key];
+-      }
+-      continue;
+-    }
+-    const valueType = types[key] || typeof defaults[key];
+-    if (valueType === "boolean") {
+-      result[key] = originalValue === "1" || originalValue === "true";
+-    } else if (valueType === "number") {
+-      result[key] = Number(originalValue);
+-    } else {
+-      result[key] = originalValue;
+-    }
+-  }
+-  return result;
+-}
+-function queryToSearch(query, defaults) {
+-  return qs.stringify(omitBy(query, (v, k) => {
+-    return isNull(v) || v === "" || v === defaults[k];
+-  }), {
+-    addQueryPrefix: true
+-  });
+-}
+-function useLocationQuery({
+-  keys,
+-  defaults = {},
+-  types = {},
+-  replaceMode
+-}) {
+-  const {
+-    location: {
+-      search: hookSearch,
+-      hash
+-    },
+-    push,
+-    replace
+-  } = useHistory();
+-  const getQuery = useCallback((search) => {
+-    return searchToQuery(search, keys, defaults, types);
+-  }, [
+-    keys,
+-    defaults,
+-    types
+-  ]);
+-  const query = useMemo(() => {
+-    return getQuery(hookSearch);
+-  }, [
+-    hookSearch,
+-    getQuery
+-  ]);
+-  const updateQuery = useCallback((queryUpdate, replaceMode2) => {
+-    const windowSearch = window.location.search;
+-    const newSearchString = queryToSearch({
+-      ...getQuery(windowSearch),
+-      ...queryUpdate
+-    }, defaults);
+-    if (windowSearch === newSearchString) {
+-      return;
+-    }
+-    (replaceMode2 ?? replaceMode ? replace : push)({
+-      search: newSearchString,
+-      hash
+-    });
+-  }, [
+-    getQuery,
+-    defaults,
+-    replaceMode,
+-    replace,
+-    push,
+-    hash
+-  ]);
+-  return [
+-    query,
+-    updateQuery
+-  ];
+-}
+-
+-function useService(fetch, query, initData) {
+-  const [
+-    data,
+-    setData
+-  ] = useState(initData ?? null);
+-  const [
+-    loading,
+-    setLoading
+-  ] = useState(false);
+-  const run = useCallback((query2) => {
+-    setLoading(true);
+-    return new Promise((resolve, reject) => {
+-      fetch(query2).then((res) => {
+-        setData(res);
+-        resolve(res);
+-      }).catch((error) => {
+-        setData(null);
+-        reject(error);
+-      }).finally(() => {
+-        return setLoading(false);
+-      });
+-    });
+-  }, [
+-    fetch
+-  ]);
+-  useEffect(() => {
+-    run(query);
+-  }, [
+-    run,
+-    query
+-  ]);
+-  return {
+-    data,
+-    loading,
+-    run
+-  };
+-}
+-
+-export { useAsync, useHistory, useIsUnmounted, useLocationQuery, useRequest, useService };
++export { useIsUnmounted };
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,76 +1 @@
+-import { DebouncedFunc } from 'lodash-es';
+-import { Location } from 'react-router-dom';
+-
+-/**
+- * 查组件是否已经卸载
+- * @returns boolean 已经卸载返回 true
+- *
+- * target：https://github.com/aliyun/alibabacloud-console-base/blob/master/packages-hook/react-hook-is-unmounted/src/hook/use-is-unmounted.ts
+- */
+-declare function useIsUnmounted(): () => boolean;
+-
+-interface IConfig {
+-    ignoreAlert?: boolean;
+-    debounce?: boolean | number;
+-    error?: () => void;
+-}
+-interface IAsyncResult<Args extends unknown[] = unknown[], R = unknown> {
+-    run: (...args: Args) => Promise<R>;
+-    runWithDebounce?: DebouncedFunc<(...args: Args) => Promise<R>>;
+-    data?: R;
+-    loading: boolean;
+-}
+-/**
+- * @deprecated useServer 用于执行异步请求
+- *
+- * @param asyncFunction 异步请求函数，返回 Promise，使用泛型设置参数和返回值类型
+- * @param initData      初始数据
+- * @param config        配置项
+- * @returns             包含 run、runWithDebounce、loading、data 的结果对象
+- */
+-declare function useAsync<Args extends unknown[], R>(asyncFunction: (...args: Args) => Promise<R>, initData?: R, config?: IConfig): IAsyncResult<Args, R>;
+-
+-declare function useRequest<T>(func: () => Promise<T>): [T | null, boolean];
+-
+-interface INavigateOptions {
+-    hash?: string;
+-    search?: string;
+-}
+-interface IHistoryHook {
+-    location: Location;
+-    push: (url: string | INavigateOptions, options?: INavigateOptions) => void;
+-    replace: (url: string | INavigateOptions, options?: INavigateOptions) => void;
+-}
+-/**
+- * 主要作用是对 react-router-dom 中的 useLocation 和 useNavigate 进行封装，以提供更便捷的路由导航功能
+- */
+-declare function useHistory(): IHistoryHook;
+-
+-/**
+- * 明确 URL 查询参数（字符串）与代码中实际类型的对应关系
+- */
+-type TQueryTypes<T> = Partial<Record<keyof T, "number" | "boolean">>;
+-/**
+- * 明确 useLocationQuery 返回值的类型
+- */
+-type TQueryHookResult<T> = [Partial<T>, (queryUpdate: Partial<T>, replaceMode?: boolean) => void];
+-interface IOptions<T> {
+-    keys: Array<keyof T>;
+-    defaults?: Partial<T>;
+-    types?: TQueryTypes<T>;
+-    replaceMode?: boolean;
+-}
+-/**
+- *  URL 中 search 参数的管理
+- */
+-declare function useLocationQuery<T>({ keys, defaults, types, replaceMode }: IOptions<T>): TQueryHookResult<T>;
+-
+-interface IUseService<Q, D> {
+-    data: D | null;
+-    loading: boolean;
+-    run: (query: Q) => Promise<D | null>;
+-}
+-declare function useService<Q, D>(fetch: (query?: Q) => Promise<D>, query?: Q, initData?: D): IUseService<Q, D>;
+-
+-export { useAsync, useHistory, useIsUnmounted, useLocationQuery, useRequest, useService };
+-export type { TQueryHookResult as QueryHookResult, TQueryTypes as QueryTypes };
++export declare function useIsUnmounted(): () => boolean;
+diff --git a/dist/index.d.mts b/dist/index.d.mts
+--- a/dist/index.d.mts
++++ b/dist/index.d.mts
+@@ -1,76 +1 @@
+-import { DebouncedFunc } from 'lodash-es';
+-import { Location } from 'react-router-dom';
+-
+-/**
+- * 查组件是否已经卸载
+- * @returns boolean 已经卸载返回 true
+- *
+- * target：https://github.com/aliyun/alibabacloud-console-base/blob/master/packages-hook/react-hook-is-unmounted/src/hook/use-is-unmounted.ts
+- */
+-declare function useIsUnmounted(): () => boolean;
+-
+-interface IConfig {
+-    ignoreAlert?: boolean;
+-    debounce?: boolean | number;
+-    error?: () => void;
+-}
+-interface IAsyncResult<Args extends unknown[] = unknown[], R = unknown> {
+-    run: (...args: Args) => Promise<R>;
+-    runWithDebounce?: DebouncedFunc<(...args: Args) => Promise<R>>;
+-    data?: R;
+-    loading: boolean;
+-}
+-/**
+- * @deprecated useServer 用于执行异步请求
+- *
+- * @param asyncFunction 异步请求函数，返回 Promise，使用泛型设置参数和返回值类型
+- * @param initData      初始数据
+- * @param config        配置项
+- * @returns             包含 run、runWithDebounce、loading、data 的结果对象
+- */
+-declare function useAsync<Args extends unknown[], R>(asyncFunction: (...args: Args) => Promise<R>, initData?: R, config?: IConfig): IAsyncResult<Args, R>;
+-
+-declare function useRequest<T>(func: () => Promise<T>): [T | null, boolean];
+-
+-interface INavigateOptions {
+-    hash?: string;
+-    search?: string;
+-}
+-interface IHistoryHook {
+-    location: Location;
+-    push: (url: string | INavigateOptions, options?: INavigateOptions) => void;
+-    replace: (url: string | INavigateOptions, options?: INavigateOptions) => void;
+-}
+-/**
+- * 主要作用是对 react-router-dom 中的 useLocation 和 useNavigate 进行封装，以提供更便捷的路由导航功能
+- */
+-declare function useHistory(): IHistoryHook;
+-
+-/**
+- * 明确 URL 查询参数（字符串）与代码中实际类型的对应关系
+- */
+-type TQueryTypes<T> = Partial<Record<keyof T, "number" | "boolean">>;
+-/**
+- * 明确 useLocationQuery 返回值的类型
+- */
+-type TQueryHookResult<T> = [Partial<T>, (queryUpdate: Partial<T>, replaceMode?: boolean) => void];
+-interface IOptions<T> {
+-    keys: Array<keyof T>;
+-    defaults?: Partial<T>;
+-    types?: TQueryTypes<T>;
+-    replaceMode?: boolean;
+-}
+-/**
+- *  URL 中 search 参数的管理
+- */
+-declare function useLocationQuery<T>({ keys, defaults, types, replaceMode }: IOptions<T>): TQueryHookResult<T>;
+-
+-interface IUseService<Q, D> {
+-    data: D | null;
+-    loading: boolean;
+-    run: (query: Q) => Promise<D | null>;
+-}
+-declare function useService<Q, D>(fetch: (query?: Q) => Promise<D>, query?: Q, initData?: D): IUseService<Q, D>;
+-
+-export { useAsync, useHistory, useIsUnmounted, useLocationQuery, useRequest, useService };
+-export type { TQueryHookResult as QueryHookResult, TQueryTypes as QueryTypes };
++export declare function useIsUnmounted(): () => boolean;
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -28,5 +28,6 @@
+     ".": {
+       "types": "./dist/index.d.ts",
+-      "import": "./dist/index.mjs"
++      "import": "./dist/index.mjs",
++      "default": "./dist/index.mjs"
+     }
+   },

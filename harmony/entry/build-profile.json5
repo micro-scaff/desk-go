@@ -1,0 +1,28 @@
+{
+  "apiType": "stageMode",
+  "buildOption": {
+    "externalNativeOptions": {
+      "path": "./src/main/cpp/CMakeLists.txt",
+      "arguments": "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON"
+    }
+  },
+  "buildOptionSet": [
+    {
+      "name": "debug",
+      "removePermissions": [
+        { "name": "ohos.permission.VIBRATE" }
+      ]
+    },
+    {
+      "name": "release",
+      "removePermissions": [
+        { "name": "ohos.permission.INTERNET" },
+        { "name": "ohos.permission.VIBRATE" }
+      ]
+    }
+  ],
+  "targets": [
+    { "name": "default", "runtimeOS": "HarmonyOS" },
+    { "name": "ohosTest" }
+  ]
+}

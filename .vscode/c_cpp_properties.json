@@ -1,0 +1,57 @@
+{
+  "version": 4,
+  "env": {
+    "rnoh": "${workspaceFolder}/harmony/oh_modules/@rnoh/react-native-openharmony/src/main/cpp",
+    "thirdParty": "${workspaceFolder}/harmony/oh_modules/@rnoh/react-native-openharmony/src/main/cpp/third-party",
+    "reactCommon": "${workspaceFolder}/harmony/oh_modules/@rnoh/react-native-openharmony/src/main/cpp/third-party/rn/ReactCommon"
+  },
+  "configurations": [
+    {
+      "name": "DeskGo",
+      "cppStandard": "c++20",
+      "includePath": [
+        "${workspaceFolder}/harmony/entry/src/main/cpp",
+        "${rnoh}",
+        "${workspaceFolder}/build/*/rn/third-party/glog",
+        "${thirdParty}/glog/src",
+        "${thirdParty}/folly",
+        "${thirdParty}/fmt/include",
+        "${thirdParty}/double-conversion",
+        "${thirdParty}/fast_float/include",
+        "${thirdParty}/boost/libs/*/include",
+        "${reactCommon}",
+        "${reactCommon}/jsi",
+        "${reactCommon}/callinvoker",
+        "${reactCommon}/runtimeexecutor",
+        "${reactCommon}/runtimeexecutor/platform/cxx",
+        "${reactCommon}/react/utils/platform/cxx",
+        "${reactCommon}/react/nativemodule/core",
+        "${reactCommon}/react/renderer/graphics/platform/cxx",
+        "${reactCommon}/react/renderer/components/view/platform/cxx",
+        "${reactCommon}/react/renderer/imagemanager/platform/cxx",
+        "${reactCommon}/yoga",
+        "${rnoh}/patches/react_native_core/react/renderer/textlayoutmanager/platform/harmony",
+        "${rnoh}/patches/react_native_core",
+        "${workspaceFolder}/ios/DeskGo",
+        "${default}"
+      ],
+      "defines": [
+        "FOLLY_NO_CONFIG=1",
+        "FOLLY_MOBILE=1",
+        "FOLLY_USE_LIBCPP=1",
+        "FOLLY_HAVE_RECVMMSG=1",
+        "FOLLY_HAVE_PTHREAD=1",
+        "BOOST_STACKTRACE_GNU_SOURCE_NOT_REQUIRED",
+        "GOOGLE_GLOG_DLL_DECL=",
+        "LOG_VERBOSITY_LEVEL=1",
+        "RAW_PROPS_ENABLED",
+        "REACT_NATIVE__RENDER__GRAPHICS__FLOAT=double",
+        "UNSET_FORMS_STACKING_CONTEXT",
+        "USE_HERMES=1",
+        "WITH_CUSTOM_SYSTRACE",
+        "WITH_HITRACE_REACT_MARKER",
+        "${default}"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "extends": ["@mt-kit/ts-config/base.json", "@react-native/typescript-config"],
+  "compilerOptions": {
+    "composite": false,
+    "strict": true,
+    "useUnknownInCatchVariables": true,
+    "declaration": false,
+    "emitDeclarationOnly": false,
+    "noEmit": true,
+    "forceConsistentCasingInFileNames": true
+  },
+  "files": ["App.tsx"],
+  "include": ["src/**/*.ts", "src/**/*.tsx", "tests/**/*.ts", "tests/**/*.tsx"],
+  "exclude": ["node_modules", "android", "ios", "harmony"]
+}

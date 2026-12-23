@@ -1,0 +1,46 @@
+/**
+ * 组装 DeskGo Android 应用，离线验收包按需使用本机生成的调试签名。
+ */
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+apply plugin: "com.facebook.react"
+
+react {
+    autolinkLibrariesWithApp()
+}
+
+/**
+ * 测试机安装离线包时显式开启，默认产物留给独立签名流程。
+ */
+def localSigning = providers.gradleProperty("deskgoLocalSigning").getOrElse("false").toBoolean()
+
+android {
+    ndkVersion rootProject.ext.ndkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    compileSdk rootProject.ext.compileSdkVersion
+
+    namespace "com.deskgo"
+    defaultConfig {
+        applicationId "com.deskgo"
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode providers.gradleProperty("deskgoBuild").getOrElse("1").toInteger()
+        versionName providers.gradleProperty("deskgoVersion").getOrElse("0.1.0")
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+    buildTypes {
+        release {
+            if (localSigning) {
+                signingConfig signingConfigs.debug
+            }
+            minifyEnabled false
+        }
+    }
+}
+
+dependencies {
+    implementation("com.facebook.react:react-android")
+    implementation("com.facebook.react:hermes-android")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+}

@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "本地拍照计数" },
+    { "name": "EntryAbility_desc", "value": "拍摄单张照片，在本机统计物体数量" },
+    { "name": "EntryAbility_label", "value": "DeskGo" }
+  ]
+}

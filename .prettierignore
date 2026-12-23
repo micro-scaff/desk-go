@@ -1,0 +1,11 @@
+.agents/
+android/
+harmony/
+ios/
+build/
+node_modules/
+pnpm-lock.yaml
+AGENTS.md
+docs/技术方案.md
+docs/排期.md
+docs/工具迁移清单.md
