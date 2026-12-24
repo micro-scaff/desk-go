@@ -1,6 +1,0 @@
-{
-  "files.associations": {
-    "**/harmony/entry/src/main/cpp/**/*.h": "cpp",
-    "**/ios/DeskGo/*.h": "objective-c"
-  }
-}
