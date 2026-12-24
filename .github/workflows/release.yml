@@ -115,7 +115,7 @@ jobs:
           - platform: Android
             runner: '["ubuntu-24.04"]'
           - platform: iOS
-            runner: '["self-hosted","macOS","deskgo-ios"]'
+            runner: ${{ vars.IOS_TEAM_ID && '["self-hosted","macOS","deskgo-ios"]' || '["macos-15"]' }}
           - platform: HarmonyOS
             runner: '["self-hosted","macOS","deskgo-harmony"]'
     runs-on: ${{ fromJSON(matrix.runner) }}
@@ -171,6 +171,19 @@ jobs:
           bundle config set --local path vendor/bundle
           bundle install
           (cd ios && bundle exec pod install)
+          if [[ -z "$TEAM" ]]; then
+            output=$(mktemp -d)
+            mkdir "$output/Payload"
+            xcodebuild -workspace ios/DeskGo.xcworkspace -scheme DeskGo -configuration Release \
+              -destination 'generic/platform=iOS' -derivedDataPath "$output/derived" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO \
+              MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD_NUMBER" build
+            app="$output/derived/Build/Products/Release-iphoneos/DeskGo.app"
+            test -s "$app/main.jsbundle"
+            ditto "$app" "$output/Payload/DeskGo.app"
+            ditto -c -k --keepParent "$output/Payload" "installers/DeskGo-$VERSION-iOS-unsigned.ipa"
+            exit 0
+          fi
           archive="$RUNNER_TEMP/DeskGo.xcarchive"
           export_dir=$(mktemp -d)
           xcodebuild -workspace ios/DeskGo.xcworkspace -scheme DeskGo -configuration Release \
@@ -183,13 +196,17 @@ jobs:
           unzip -q "$ipa" 'Payload/*' -d "$export_dir/check"
           codesign --verify --deep --strict "$export_dir/check/Payload/DeskGo.app"
 
-      - name: 构建并验证鸿蒙签名 HAP
+      - name: 构建鸿蒙 HAP 并按配置验签
         if: matrix.platform == 'HarmonyOS'
         run: |
           umask 077
           profile="$GITHUB_WORKSPACE/harmony/build-profile.json5"
           trap 'rm -f "$profile"' EXIT
-          cp "${DESKGO_HARMONY_PROFILE:?}" "$profile"
+          if [[ -n "${DESKGO_HARMONY_PROFILE:-}" ]]; then
+            cp "$DESKGO_HARMONY_PROFILE" "$profile"
+          else
+            sed '/signingConfig: /d' harmony/build-profile.template.json5 > "$profile"
+          fi
           node -e '
             const fs = require("node:fs")
             const path = "harmony/AppScope/app.json5"
@@ -202,6 +219,11 @@ jobs:
           (cd harmony && ohpm install --all)
           pnpm bundle:harmony
           (cd harmony && hvigorw --mode module -p module=entry@default -p buildMode=release assembleHap)
+          if [[ -z "${DESKGO_HARMONY_PROFILE:-}" ]]; then
+            cp harmony/entry/build/default/outputs/default/entry-default-unsigned.hap \
+              "installers/DeskGo-$VERSION-HarmonyOS-unsigned.hap"
+            exit 0
+          fi
           hap="installers/DeskGo-$VERSION-HarmonyOS.hap"
           cp harmony/entry/build/default/outputs/default/entry-default-signed.hap "$hap"
           java -jar "${DESKGO_HAP_SIGN_TOOL:?}" verify-app -inFile "$hap" \
@@ -247,12 +269,24 @@ jobs:
           NOTES: ${{ inputs.notes }}
         run: |
           printf '%s\n' "$NOTES" > "$RUNNER_TEMP/notes.md"
-          files=("DeskGo-$VERSION-Android.apk" "DeskGo-$VERSION-iOS.ipa" "DeskGo-$VERSION-HarmonyOS.hap")
+          files=("DeskGo-$VERSION-Android.apk")
+          for platform in iOS.ipa HarmonyOS.hap; do
+            signed="DeskGo-$VERSION-$platform"
+            unsigned="DeskGo-$VERSION-${platform%.*}-unsigned.${platform##*.}"
+            if [[ -f "$unsigned" ]]; then
+              test ! -e "$signed"
+              files+=("$unsigned")
+              printf '\n- %s 未签名，需要自行签名后安装。\n' "$unsigned" >> "$RUNNER_TEMP/notes.md"
+            else
+              files+=("$signed")
+            fi
+          done
           for file in "${files[@]}"; do
             test -s "$file" && test ! -L "$file" || { echo "::error::附件缺失或无效 $file"; exit 1; }
             unzip -tq "$file"
           done
           sha256sum "${files[@]}" > SHA256SUMS.txt
+          printf '%s\n' "${files[@]}" > "$RUNNER_TEMP/installers.txt"
 
       - name: 创建或恢复本次发行草稿
         shell: bash
@@ -260,7 +294,9 @@ jobs:
         env: *token
         run: |
           tag="build-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:8}"
-          files=("DeskGo-$VERSION-Android.apk" "DeskGo-$VERSION-iOS.ipa" "DeskGo-$VERSION-HarmonyOS.hap" SHA256SUMS.txt)
+          files=()
+          while IFS= read -r file; do files+=("$file"); done < "$RUNNER_TEMP/installers.txt"
+          files+=(SHA256SUMS.txt)
           if draft=$(gh release view "$tag" --json isDraft,targetCommitish,name); then
             jq -e --arg sha "$GITHUB_SHA" --arg version "$VERSION" \
               '.isDraft and .targetCommitish == $sha and .name == $version' <<< "$draft"

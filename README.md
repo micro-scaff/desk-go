@@ -4,7 +4,7 @@
 
 选用与物品反差大的纯色背景，一次平铺同类物品，彼此留空、四边留白。金属件尽量避开强反光，拍包装箱时注意胶带与台面的色差。无法确定数量时会提示重拍。取消重拍保留原结果，确认新照片或点“结束本次”会清理上次照片和结果。没有相册导入、历史、数据库或上传流程。
 
-**原生构建和三端真机验收仍待完成。** 已执行的检查、工具链限制及实拍记录见[首期验收](docs/首期验收.md)。[工具迁移清单](docs/工具迁移清单.md)与[技术方案](docs/技术方案.md)保留完整首版规划。
+**Android arm64 Release 已构建并验签，iOS 和鸿蒙原生构建以及三端真机验收仍待完成。** 已执行的检查、工具链限制及实拍记录见[首期验收](docs/首期验收.md)。[工具迁移清单](docs/工具迁移清单.md)与[技术方案](docs/技术方案.md)保留完整首版规划。
 
 ## 运行环境
 
@@ -81,13 +81,13 @@ find "$PWD/harmony/entry" -name compile_commands.json -exec grep -l 'PackageProv
 
 在 GitHub 仓库的 Settings → Environments 创建 `release`，限制到 `main`，建议启用人工审批。签名机仅供受信任的发布工作流使用，限制运行器组的访问范围。不要把签名文件、密码或本机配置提交到仓库。
 
-| 平台    | 构建机                                 | 所需配置                                                                                                                                                                                                                                                                    |
-| ------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Android | GitHub 托管的 Ubuntu 24.04             | 在 `release` 的 Secrets 中设置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_STORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。第一项为正式 keystore 的单行 Base64，后续升级沿用同一签名。                                                                                |
-| iOS     | 带 `deskgo-ios` 标签的自托管 macOS     | 在 `release` 的 Variables 中设置 `IOS_TEAM_ID`。安装 Xcode、Ruby 和 Bundler，为 `com.deskgo.app` 配置可非交互使用的证书、私钥和描述文件。运行器环境变量 `DESKGO_IOS_EXPORT_OPTIONS` 指向已验证的 ExportOptions.plist 绝对路径。                                             |
-| 鸿蒙    | 带 `deskgo-harmony` 标签的自托管 macOS | 安装上文的鸿蒙工具链和 Java，确保运行器能调用 `ohpm`、`hvigorw` 和 `java`。运行器环境变量 `DESKGO_HARMONY_PROFILE` 指向根据模板配置了 default 正式签名的完整 build-profile.json5，`DESKGO_HAP_SIGN_TOOL` 指向 hap-sign-tool.jar。文件和签名材料使用工作目录之外的绝对路径。 |
+| 平台    | 构建机                                 | 所需配置                                                                                                                                                                                                                                                                                                    |
+| ------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Android | GitHub 托管的 Ubuntu 24.04             | 在 `release` 的 Secrets 中设置 `ANDROID_KEYSTORE_BASE64`、`ANDROID_STORE_PASSWORD`、`ANDROID_KEY_ALIAS`、`ANDROID_KEY_PASSWORD`。第一项为正式 keystore 的单行 Base64，后续升级沿用同一签名。                                                                                                                |
+| iOS     | 默认 GitHub 托管的 macOS 15            | 默认生成未签名 IPA。需要签名时，在仓库级 Variables 设置 `IOS_TEAM_ID`，改用带 `deskgo-ios` 标签的自托管 macOS。安装 Xcode、Ruby 和 Bundler，为 `com.deskgo.app` 配置可非交互使用的证书、私钥和描述文件。运行器环境变量 `DESKGO_IOS_EXPORT_OPTIONS` 指向已验证的 ExportOptions.plist 绝对路径。              |
+| 鸿蒙    | 带 `deskgo-harmony` 标签的自托管 macOS | 安装上文的鸿蒙工具链和 Java，确保运行器能调用 `ohpm`、`hvigorw` 和 `java`。默认生成未签名 HAP。需要签名时，运行器环境变量 `DESKGO_HARMONY_PROFILE` 指向根据模板配置了 default 正式签名的完整 build-profile.json5，`DESKGO_HAP_SIGN_TOOL` 指向 hap-sign-tool.jar。文件和签名材料使用工作目录之外的绝对路径。 |
 
-两项自托管任务可以使用同一台带两个标签的 Mac，按顺序执行。先在运行器账号下确认签名及导出成功。IPA 和 HAP 的可安装设备取决于签名和分发方式，发布附件不会解除平台限制。发布前应确认描述文件适合向仓库读者分发。
+文件名包含 `unsigned` 的 IPA 和 HAP 需要自行签名后安装。已配置签名时，签名失败会停止发布。两项自托管任务可以使用同一台带两个标签的 Mac，按顺序执行。先在运行器账号下确认签名及导出成功。IPA 和 HAP 的可安装设备取决于签名和分发方式，发布附件不会解除平台限制。发布前应确认描述文件适合向仓库读者分发。
 
 ### 发起与重试
 
