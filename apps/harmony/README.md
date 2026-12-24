@@ -43,4 +43,12 @@ npm run build:harmony
 
 产物位于 `harmony/entry/build/default/outputs/default/`。真机安装和签名包需要先在 DevEco Signing Configs 中配置签名。
 
+## 构建警告
+
+原生依赖直接引用 `node_modules/@react-native-oh/react-native-harmony/react_native_openharmony.har`，不修改依赖源码或维护补丁。
+
+本工程将编译选项与链接选项分开配置，保留栈保护和链接加固；关闭未使用的 gflags 探测，以及与当前源码不匹配的预采集 PGO 数据。常规编译优化继续保留。
+
+RNOH 内部的资源重复、ArkTS 兼容性、弃用 API 和 C++ 源码警告交由后续兼容版本升级处理。未配置签名时生成未签名包，首次安装前停止不存在的应用可能打印提示。这些输出不通过全局关闭警告来隐藏。
+
 开发规范见 [鸿蒙开发规范](../../docs/agents/harmony.md)，其他平台的启动方式见 [项目 README](../../README.md)。
