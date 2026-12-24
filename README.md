@@ -1,56 +1,67 @@
-# Welcome to your Expo app 👋
+# DeskGo
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+基于 Expo / React Native 的跨端应用，支持 iOS、Android 和使用 RNOH 的鸿蒙端。
 
-## Get started
+## 目录结构
 
-1. Install dependencies
-
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```text
+desk-go/
+├── src/
+│   ├── app/                    # Expo 路由和导航
+│   └── screens/                # 各端共享页面
+├── apps/harmony/               # 独立的 RNOH 应用
+│   ├── scripts/                # 鸿蒙开发与构建脚本
+│   └── harmony/                # DevEco Studio 原生工程
+├── assets/                     # 图片、图标等静态资源
+├── docs/agents/                # 开发规范和平台约定
+├── .vscode/                    # 编辑器配置
+├── AGENTS.md                   # 开发规范入口
+├── app.json                    # Expo 应用配置
+└── package.json                # Expo 依赖和三端命令
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+## 环境准备
 
-### Other setup steps
+使用 Node.js 24.3 或以上版本，在仓库根目录安装依赖：
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+```bash
+npx @expo/agent-cli install
+```
 
-## Learn more
+## 启动 iOS
 
-To learn more about developing your project with Expo, look at the following resources:
+安装 Xcode 和所需的 iOS Simulator runtime，然后在仓库根目录执行：
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+npm run ios
+```
 
-## Join the community
+## 启动 Android
 
-Join our community of developers creating universal apps.
+安装 Android Studio，在 Device Manager 中启动 Android 模拟器，然后执行：
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+npm run android
+```
+
+## 启动鸿蒙
+
+1. 安装 DevEco Studio 和对应的 HarmonyOS SDK。
+2. 在仓库根目录执行，首次会自动准备鸿蒙依赖和本机配置：
+
+   ```bash
+   npm run harmony
+   ```
+
+3. 在 DevEco Studio 中选择 **Open**，打开 [apps/harmony/harmony/](apps/harmony/harmony/) 工程目录，其中包含 `build-profile.json5`。
+4. 等待工程同步完成，在 Device Manager 中启动鸿蒙模拟器，或连接真机。真机安装前在 Signing Configs 中配置签名。
+
+如果第 2 步提示“未连接鸿蒙设备”，完成第 3、4 步后重新运行 `npm run harmony`。命令会启动 8082 Metro，并编译运行应用。保持终端打开，按 Ctrl+C 停止。
+
+构建鸿蒙 Release HAP：
+
+```bash
+npm run build:harmony
+```
+
+产物位于 `apps/harmony/harmony/entry/build/default/outputs/default/`；配置签名后可生成签名包。

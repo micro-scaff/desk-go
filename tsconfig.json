@@ -11,6 +11,7 @@
       ]
     }
   },
+  "exclude": ["node_modules", "apps/harmony", "example"],
   "include": [
     "**/*.ts",
     "**/*.tsx",
